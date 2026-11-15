@@ -61,7 +61,7 @@ def main():
     eigvals, time, cost_nite, runs = load_h2_rate_data(RESULT_DIR)
     cost_target = LAM0 * eigvals[0] + LAM1 * eigvals[1]
     cost_err = np.abs(cost_nite - cost_target)
-    windows = [(0.0, 10.0), (5.0, 20.0), (10.0, 30.0), (20.0, 60.0)]
+    windows = [(0.0, 20.0), (10.0, 40.0), (20.0, 60.0), (40.0, 120.0)]
     rows = []
     for (_, row) in runs.iterrows():
         run = int(row['run'])
@@ -74,10 +74,10 @@ def main():
         zero_count = int(np.count_nonzero(np.abs(hess_eigs) <= ZERO_TOL))
         for (t_min, t_max) in windows:
             (rate, r2) = fit_rate(time, cost_err[run - 1], t_min, t_max)
-            rows.append({'run': run, 'final_pair': f'({target0}, {target1})', 'zero_hessian_modes': zero_count, 'lambda_perp': lambda_perp, 'theory_2lambda_perp': 2.0 * lambda_perp, 'fit_window': f'{t_min:g}-{t_max:g}', 'empirical_rate_from_ln_cost_error': rate, 'r2': r2, 'final_cost_error': float(cost_err[run - 1, -1]), 'final_cost': float(cost_nite[run - 1, -1])})
+            rows.append({'run': run, 'final_pair': f'({target0}, {target1})', 'zero_hessian_modes': zero_count, 'lambda_perp': lambda_perp, 'theory_lambda_perp': lambda_perp, 'fit_window': f'{t_min:g}-{t_max:g}', 'empirical_rate_from_ln_cost_error': rate, 'r2': r2, 'final_cost_error': float(cost_err[run - 1, -1]), 'final_cost': float(cost_nite[run - 1, -1])})
     df = pd.DataFrame(rows)
     df.to_csv(OUT_CSV, index=False)
-    selected = df[df['fit_window'] == '20-60'].copy()
+    selected = df[df['fit_window'] == '40-120'].copy()
     with open(OUT_TXT, 'w', encoding='utf-8') as f:
         f.write('H2 no-magnetic-field per-run degenerate Hessian / NITE rate comparison\n')
         f.write('========================================================================\n\n')
@@ -89,20 +89,21 @@ def main():
         for (i, e) in enumerate(eigvals[:8]):
             f.write(f'  E[{i}] = {e:.16f}\n')
         f.write('\n')
-        f.write('Primary comparison using fit window 20-60:\n')
-        f.write(selected[['run', 'final_pair', 'zero_hessian_modes', 'lambda_perp', 'theory_2lambda_perp', 'empirical_rate_from_ln_cost_error', 'r2', 'final_cost_error']].to_string(index=False))
+        f.write('Primary comparison using fit window 40-120:\n')
+        f.write(selected[['run', 'final_pair', 'zero_hessian_modes', 'lambda_perp', 'theory_lambda_perp', 'empirical_rate_from_ln_cost_error', 'r2', 'final_cost_error']].to_string(index=False))
         f.write('\n\nAll fit windows are saved in per_run_degenerate_lambda_rate_comparison.csv.\n')
     colors = plt.cm.tab10(np.linspace(0, 1, cost_err.shape[0]))
     (fig, axes) = plt.subplots(1, 2, figsize=(12.0, 4.6))
     ax = axes[0]
+    plot_mask = time <= 120.0
     for run in range(1, cost_err.shape[0] + 1):
-        ax.semilogy(time, cost_err[run - 1] + EPS, color=colors[run - 1], label=f'run {run}')
-    ref_rate = float(selected['theory_2lambda_perp'].iloc[0])
-    anchor_t = 20.0
+        ax.semilogy(time[plot_mask], cost_err[run - 1, plot_mask] + EPS, color=colors[run - 1], label=f'run {run}')
+    ref_rate = float(selected['theory_lambda_perp'].iloc[0])
+    anchor_t = 40.0
     anchor_idx = int(np.argmin(np.abs(time - anchor_t)))
     anchor_val = np.median(cost_err[:, anchor_idx])
     ref = anchor_val * np.exp(-ref_rate * (time - time[anchor_idx]))
-    ax.semilogy(time, ref + EPS, 'k--', linewidth=1.4, label=f'slope $2\\lambda_\\perp={ref_rate:.5f}$')
+    ax.semilogy(time[plot_mask], ref[plot_mask] + EPS, 'k--', linewidth=1.4, label=f'decay rate $\\lambda_*={ref_rate:.5f}$')
     ax.set_xlabel('Time')
     ax.set_ylabel('$|C(t)-C^*|$')
     ax.set_title('NITE cost-error curves')
@@ -111,11 +112,11 @@ def main():
     x = np.arange(1, len(selected) + 1)
     width = 0.38
     ax.bar(x - width / 2, selected['empirical_rate_from_ln_cost_error'], width, label='empirical rate')
-    ax.bar(x + width / 2, selected['theory_2lambda_perp'], width, label='$2\\lambda_\\perp$')
+    ax.bar(x + width / 2, selected['theory_lambda_perp'], width, label='$\\lambda_*$')
     ax.set_xticks(x)
     ax.set_xlabel('Run')
     ax.set_ylabel('Rate')
-    ax.set_title('Rate comparison, fit window 20-60')
+    ax.set_title('Rate comparison, fit window 40-120')
     ax.legend()
     fig.tight_layout()
     fig.savefig(OUT_PDF)

@@ -9,6 +9,7 @@ os.environ.setdefault('MPLCONFIGDIR', '/private/tmp/tfim6-complex-mpl')
 sys.dont_write_bytecode = True
 import numpy as np
 from h3_exponential import InitialExponentialChart, load_problem, run, validate
+from nite_common import NITE_TIME_SCALE
 ROOT = Path(__file__).resolve().parent
 
 def plot(results, output, maximum_qfi):
@@ -18,13 +19,13 @@ def plot(results, output, maximum_qfi):
     (fig, axes) = plt.subplots(1, 2, figsize=(11, 4.4))
     for (method, label, color) in (('nite', 'NITE / QNG: full FS metric', '#2468ac'), ('gd', 'GD: Euclidean coordinate metric', '#29935f')):
         errors = np.maximum(maximum_qfi - results[method]['qfi'], 1e-14)
-        time = results[method]['time']
+        time = NITE_TIME_SCALE * results[method]['time']
         axes[0].plot(time, np.mean(np.log10(errors), axis=0), color=color, lw=2, label=label)
         axes[1].semilogy(time, np.mean(errors, axis=0), color=color, lw=2, label=label)
     axes[0].set_ylabel('Mean log10(16 - QFI)')
     axes[1].set_ylabel('Arithmetic mean QFI error (16 - QFI)')
     for ax in axes:
-        ax.set_xlabel('ODE time')
+        ax.set_xlabel('Time')
         ax.grid(alpha=0.22)
         ax.legend(fontsize=8)
     repeats = results['gd']['qfi'].shape[0]

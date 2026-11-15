@@ -12,7 +12,7 @@ sys.dont_write_bytecode = True
 import numpy as np
 from scipy.integrate import solve_ivp
 from h3_exponential import InitialExponentialChart
-from nite_common import load_problem
+from nite_common import NITE_TIME_SCALE, load_problem
 ROOT = Path(__file__).resolve().parent
 
 def geometry(charts, theta):
@@ -126,12 +126,12 @@ def plots(results, output):
             for (method, label, color) in methods:
                 if statistic == 'mean':
                     y = np.maximum(np.mean(results[method][key], axis=0), 1e-14)
-                    ax.semilogy(results[method]['time'], y, lw=2, color=color, label=label)
+                    ax.semilogy(NITE_TIME_SCALE * results[method]['time'], y, lw=2, color=color, label=label)
                 else:
                     y = np.mean(np.log10(np.maximum(results[method][key], 1e-14)), axis=0)
-                    ax.plot(results[method]['time'], y, lw=2, color=color, label=label)
+                    ax.plot(NITE_TIME_SCALE * results[method]['time'], y, lw=2, color=color, label=label)
             ax.set_title(title)
-            ax.set_xlabel('ODE time')
+            ax.set_xlabel('Time')
             ax.set_ylabel('Arithmetic mean' if statistic == 'mean' else 'Mean log10(error / overlap)')
             ax.grid(alpha=0.22)
             ax.legend(fontsize=8)
@@ -151,7 +151,7 @@ def plots(results, output):
     ax.grid(alpha=0.22)
     ax.set_xlabel('Initial pair (trial)')
     ax.set_ylabel('Final cost error $C-C_\\star$')
-    ax.set_title('H2: individual outcomes at T=' + str(results['gd']['time'][-1]))
+    ax.set_title('H2: individual outcomes at T=' + str(NITE_TIME_SCALE * results['gd']['time'][-1]))
     ax.legend(fontsize=9)
     fig.tight_layout()
     fig.savefig(output / 'run_endpoints.png', dpi=170)
@@ -161,8 +161,8 @@ def plots(results, output):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--repeats', type=int, default=10)
-    parser.add_argument('--time', type=float, default=60.0)
-    parser.add_argument('--samples', type=int, default=201)
+    parser.add_argument('--time', type=float, default=120.0)
+    parser.add_argument('--samples', type=int, default=401)
     parser.add_argument('--rtol', type=float, default=1e-08)
     parser.add_argument('--atol', type=float, default=1e-10)
     parser.add_argument('--rcond', type=float, default=1e-12)

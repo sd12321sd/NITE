@@ -185,7 +185,7 @@ def run_nite(theta0_init, theta1_init, steps=100, lr=0.05, ridge=1e-06, verbose=
         if verbose and (i % 10 == 0 or i == steps):
             print(f'NITE | iter {i} | cost={cost:.10f} | E(phi0)={e0:.10f} | E(phi1)={e1:.10f} | overlap2={pen:.4e}')
     return (theta0, theta1, onp.array(cost_hist), onp.array(e0_hist), onp.array(e1_hist), onp.array(pen_hist))
-n_repeats = 2
+n_repeats = 10
 steps = 500
 lr_gd = 0.05
 lr_nite = 0.05

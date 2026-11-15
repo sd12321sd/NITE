@@ -11,7 +11,7 @@ sys.dont_write_bytecode = True
 import numpy as np
 from scipy.integrate import solve_ivp
 ROOT = Path(__file__).resolve().parent
-from nite_common import load_problem
+from nite_common import NITE_TIME_SCALE, load_problem
 
 class InitialExponentialChart:
 
@@ -165,13 +165,13 @@ def plot(results, output):
     (fig, axes) = plt.subplots(1, 2, figsize=(11, 4.4))
     for (method, label, color) in (('nite', 'NITE / QNG: full FS metric', '#2468ac'), ('gd', 'GD: Euclidean coordinate metric', '#29935f')):
         variance = np.maximum(results[method]['variance'], 1e-14)
-        time = results[method]['time']
+        time = NITE_TIME_SCALE * results[method]['time']
         axes[0].plot(time, np.mean(np.log10(variance), axis=0), color=color, lw=2, label=label)
         axes[1].semilogy(time, np.mean(variance, axis=0), color=color, lw=2, label=label)
     axes[0].set_ylabel('Mean log10(variance)')
     axes[1].set_ylabel('Arithmetic mean variance')
     for ax in axes:
-        ax.set_xlabel('ODE time')
+        ax.set_xlabel('Time')
         ax.grid(alpha=0.22)
         ax.legend(fontsize=8)
     fig.suptitle('H3+ variance — initial-centered exponential coordinates (10 runs)')

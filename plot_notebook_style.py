@@ -5,7 +5,7 @@ import numpy as np
 import matplotlib as mpl
 mpl.use('Agg')
 import matplotlib.pyplot as plt
-from nite_common import ROOT, resolve_result_directory
+from nite_common import NITE_TIME_SCALE, ROOT, resolve_result_directory
 
 def draw_h2(directories, output, load_array, save_figure):
     import os
@@ -212,7 +212,7 @@ def main():
         if model is None:
             raise ValueError(f'Unexpected input location: {path}')
         if path.name == 'time.npy':
-            return arrays[model]['nite']['time']
+            return NITE_TIME_SCALE * arrays[model]['nite']['time']
         for suffix, method in (('_nite_all.npy', 'nite'), ('_qng_all.npy', 'nite'), ('_gd_all.npy', 'gd')):
             if path.name.endswith(suffix):
                 return arrays[model][method][path.name[:-len(suffix)]]
@@ -230,9 +230,11 @@ def main():
                 values = arrays[model][method][key]
                 if key == 'qfi':
                     values = abs(16.0 - values)
-                np.testing.assert_array_equal(line.get_xdata(), arrays[model][method]['time'])
+                np.testing.assert_array_equal(line.get_xdata(), NITE_TIME_SCALE * arrays[model][method]['time'])
                 np.testing.assert_array_equal(line.get_ydata(), np.mean(np.log10(values + 1e-14), axis=0))
             panels.append(dict(model=model, observable=key, final_NITE_log_mean=float(ax.lines[0].get_ydata()[-1]), final_GD_log_mean=float(ax.lines[1].get_ydata()[-1])))
+        if path.stem in ('energy0_error_log', 'energy1_error_log'):
+            fig.axes[0].set_xticks(np.arange(0, 241, 40))
         fig.savefig(path, *positional, **keywords)
         fig.savefig(path.with_suffix('.png'), *positional, **keywords)
         exports.append(dict(pdf=path.name, png=path.with_suffix('.png').name, panels=panels))
@@ -242,7 +244,7 @@ def main():
             draw(directories, output, load_array, save_figure)
     finally:
         plt.close('all')
-    manifest = dict(data_directories={model: str(directory) for model, directory in directories.items()}, data_times={model: float(arrays[model]['nite']['time'][-1]) for model in directories}, log_statistics='mean(log10(error + 1e-14)) over runs; sensing error abs(16-QFI)', exports=exports)
+    manifest = dict(data_directories={model: str(directory) for model, directory in directories.items()}, data_times={model: float(NITE_TIME_SCALE * arrays[model]['nite']['time'][-1]) for model in directories}, raw_data_times={model: float(arrays[model]['nite']['time'][-1]) for model in directories}, time_scale=NITE_TIME_SCALE, log_statistics='mean(log10(error + 1e-14)) over runs; sensing error abs(16-QFI)', exports=exports)
     (output / 'plot_manifest.json').write_text(json.dumps(manifest, indent=2) + '\n')
     print(f'OUTPUT: {output}', flush=True)
 if __name__ == '__main__':

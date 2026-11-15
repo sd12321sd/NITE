@@ -4,6 +4,7 @@ import json
 import os
 import numpy as np
 ROOT = Path(__file__).resolve().parent
+NITE_TIME_SCALE = 2.0
 
 class Objective:
 
@@ -61,7 +62,7 @@ def load_problem(model):
         dataset = load_circuit_dataset(model)
         h = np.asarray(qml.matrix(dataset.hamiltonian, wire_order=list(dataset.hamiltonian.wires)), dtype=complex)
         if model == 'h2':
-            return PenaltyObjective(h), 'PennyLane qchem: H2, STO-3G, bondlength=1.1', 60.0
+            return PenaltyObjective(h), 'PennyLane qchem: H2, STO-3G, bondlength=1.1', 120.0
         return Objective(h, 1.0, 'H3+ variance'), 'PennyLane qchem: H3+, STO-3G, bondlength=0.874', 500.0
     if model == 'sensing':
         n_qubits = 4
@@ -96,7 +97,7 @@ def load_h2_rate_data(directory):
         missing = [name for name in required if not (directory / name).is_file()]
         if missing:
             raise FileNotFoundError(f"Missing rate-analysis inputs in {directory}: {', '.join(missing)}. Run: python h2_exponential.py")
-        return np.load(directory / required[0]), np.load(directory / required[1]), np.load(directory / required[2]), pd.read_csv(directory / required[3])
+        return np.load(directory / required[0]), NITE_TIME_SCALE * np.load(directory / required[1]), np.load(directory / required[2]), pd.read_csv(directory / required[3])
     spectrum = directory / 'h2_eigenvalues.npy'
     vectors_path = directory / 'h2_eigenstates.npy'
     if spectrum.is_file() and vectors_path.is_file():
@@ -113,7 +114,7 @@ def load_h2_rate_data(directory):
             if key in coefficients and not np.isclose(coefficients[key], value, rtol=0.0, atol=1e-12):
                 raise ValueError(f'Rate analysis requires {key}={value}; input has {coefficients[key]}.')
     with np.load(directory / 'nite.npz') as record:
-        time = record['time']
+        time = NITE_TIME_SCALE * record['time']
         cost = record['cost']
         states0 = record['states0'][:, -1]
         states1 = record['states1'][:, -1]
