@@ -26,7 +26,7 @@ def cost_from_theta(charts, objective, theta):
 def validate(charts, objective):
     p = charts[0].parameters
     zero = np.zeros(2 * p)
-    rng = np.random.default_rng()
+    rng = np.random.default_rng(12014)
     point = rng.normal(size=2 * p)
     point[:p] *= 0.5 / np.linalg.norm(point[:p])
     point[p:] *= 0.7 / np.linalg.norm(point[p:])
@@ -160,6 +160,7 @@ def plots(results, output):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--seed', type=int, default=54321)
     parser.add_argument('--repeats', type=int, default=10)
     parser.add_argument('--time', type=float, default=120.0)
     parser.add_argument('--samples', type=int, default=401)
@@ -180,7 +181,7 @@ def main():
     (initials, bases) = ([], [])
     checks = None
     for i in range(args.repeats):
-        rng = np.random.default_rng()
+        rng = np.random.default_rng(args.seed + i)
         initial0 = rng.normal(size=len(h)) + 1j * rng.normal(size=len(h))
         initial1 = rng.normal(size=len(h)) + 1j * rng.normal(size=len(h))
         initial0 /= np.linalg.norm(initial0)
@@ -209,7 +210,7 @@ def main():
     summary['NITE_lower_final_cost_run_count'] = int(np.count_nonzero(results['nite']['cost_error'][:, -1] < results['gd']['cost_error'][:, -1]))
     np.save(output / 'initial_complex_pairs.npy', np.asarray(initials))
     np.save(output / 'orthonormal_complements.npy', np.asarray(bases))
-    config = dict(model='H2, STO-3G, bondlength 1.1', qubits=4, states=2, parameters_per_state=2 * (len(h) - 1), total_real_parameters=4 * (len(h) - 1), coefficients=dict(lam0=objective.lam0, lam1=objective.lam1, lam_p=objective.penalty), E0=float(energies[0]), E1=float(energies[1]), target=float(objective.target), first_excited_degeneracy=int(objective.excited_mask.sum()), repeats=args.repeats, T=args.time, samples=args.samples, solver='RK45', rtol=args.rtol, atol=args.atol, rcond_at_coordinate_singularity=args.rcond, objective='1.2 <psi0|H|psi0> + <psi1|H|psi1> + 10 |<psi0|psi1>|^2', coordinates='Independent initial-centered exponential map for each of the two states', initialization='All 60 coordinates zero; fresh Gaussian physical initial pairs', gradient='Same correctly differentiated coupled cost; Re(J^dagger g_raw) with factor 2 once', GD='-gradient_theta', NITE='-G_FS^{-1} gradient_theta', metric='Exact full product FS metric G0 direct-sum G1, not a block approximation', normalization='Unit norm by construction; no post-update normalization or radius parameter', scaling='No metric rescaling or added ridge', basis='Original computational basis unchanged', Hamiltonian_source=source, validation=checks)
+    config = dict(model='H2, STO-3G, bondlength 1.1', qubits=4, states=2, parameters_per_state=2 * (len(h) - 1), total_real_parameters=4 * (len(h) - 1), coefficients=dict(lam0=objective.lam0, lam1=objective.lam1, lam_p=objective.penalty), E0=float(energies[0]), E1=float(energies[1]), target=float(objective.target), first_excited_degeneracy=int(objective.excited_mask.sum()), repeats=args.repeats, seeds=list(range(args.seed, args.seed + args.repeats)), T=args.time, samples=args.samples, solver='RK45', rtol=args.rtol, atol=args.atol, rcond_at_coordinate_singularity=args.rcond, objective='1.2 <psi0|H|psi0> + <psi1|H|psi1> + 10 |<psi0|psi1>|^2', coordinates='Independent initial-centered exponential map for each of the two states', initialization='All 60 coordinates zero; Gaussian physical initial pairs for each recorded seed', gradient='Same correctly differentiated coupled cost; Re(J^dagger g_raw) with factor 2 once', GD='-gradient_theta', NITE='-G_FS^{-1} gradient_theta', metric='Exact full product FS metric G0 direct-sum G1, not a block approximation', normalization='Unit norm by construction; no post-update normalization or radius parameter', scaling='No metric rescaling or added ridge', basis='Original computational basis unchanged', Hamiltonian_source=source, validation=checks)
     (output / 'config.json').write_text(json.dumps(config, indent=2) + '\n')
     (output / 'summary.json').write_text(json.dumps(summary, indent=2) + '\n')
     plots(results, output)

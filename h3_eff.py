@@ -138,6 +138,7 @@ def matched_overlap(theta, idx):
     psi = onp.array(theta_to_state(theta), dtype=complex)
     return abs(onp.vdot(eigvecs[:, idx], psi)) ** 2
 n_repeats = 10
+base_seed = 21345
 steps = 100
 lr_gd = 0.1
 lr_nite = 0.1
@@ -155,7 +156,7 @@ final_overlap_nite_all = []
 final_state_gd_all = []
 final_state_nite_all = []
 for run in range(n_repeats):
-    rng = onp.random.default_rng()
+    rng = onp.random.default_rng(base_seed + run)
     theta0 = np.array(rng.uniform(-2 * onp.pi, 2 * onp.pi, size=n_params), requires_grad=True)
     print(f'\n================ Run {run + 1}/{n_repeats} ================')
     (theta_gd, var_gd, ene_gd) = run_gd(theta0, steps=steps, lr=lr_gd, verbose=False)
@@ -214,7 +215,7 @@ os.makedirs(save_dir, exist_ok=True)
 onp.save(os.path.join(save_dir, 'h3p_eigenvalues.npy'), eigvals)
 onp.save(os.path.join(save_dir, 'h3p_eigenstates.npy'), eigvecs)
 onp.savez(os.path.join(save_dir, 'h3p_spectrum.npz'), eigenvalues=eigvals, eigenstates=eigvecs)
-onp.savez(os.path.join(save_dir, 'metadata.npz'), n_qubits=n_qubits, dim=dim, n_layers=n_layers, n_params=n_params, E0_exact=E0_exact, n_repeats=n_repeats, steps=steps, lr_gd=lr_gd, lr_nite=lr_nite, lam_nite=lam_nite)
+onp.savez(os.path.join(save_dir, 'metadata.npz'), n_qubits=n_qubits, dim=dim, n_layers=n_layers, n_params=n_params, E0_exact=E0_exact, n_repeats=n_repeats, base_seed=base_seed, seeds=onp.arange(base_seed, base_seed + n_repeats), steps=steps, lr_gd=lr_gd, lr_nite=lr_nite, lam_nite=lam_nite)
 df_spec = pd.DataFrame({'index': onp.arange(len(eigvals)), 'energy': eigvals})
 df_spec.to_csv(os.path.join(save_dir, 'h3p_eigenvalues.csv'), index=False)
 onp.save(os.path.join(save_dir, 'iterations.npy'), iters)
@@ -257,6 +258,7 @@ with open(os.path.join(save_dir, 'summary.txt'), 'w', encoding='utf-8') as f:
     f.write(f'Number of parameters: {n_params}\n')
     f.write(f'Ground-state energy: {E0_exact}\n')
     f.write(f'Number of repeats: {n_repeats}\n')
+    f.write(f'Random seeds: {list(range(base_seed, base_seed + n_repeats))}\n')
     f.write(f'Steps: {steps}\n')
     f.write(f'GD learning rate: {lr_gd}\n')
     f.write(f'NITE learning rate: {lr_nite}\n')

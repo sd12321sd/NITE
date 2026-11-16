@@ -165,6 +165,7 @@ def run_qng(params_init, steps=100, lr=0.05, lam=0.001, verbose=False):
     final_psi = onp.array(state_qnode(params), dtype=complex)
     return (params, final_psi, onp.array(qfi_hist), onp.array(meanH_hist), onp.array(meanH2_hist), onp.array(ghz_overlap_hist), onp.array(ghz_phase_hist), onp.array(param_hist))
 n_repeats = 10
+base_seed = 12345
 steps = 100
 lr_gd = 0.005
 lr_qng = 0.005
@@ -190,7 +191,7 @@ final_ghz_overlap_qng = []
 final_ghz_phase_gd = []
 final_ghz_phase_qng = []
 for run in range(n_repeats):
-    rng = onp.random.default_rng()
+    rng = onp.random.default_rng(base_seed + run)
     params_init = np.array(rng.uniform(-0.3, 0.3, size=(n_layers, n_qubits)), requires_grad=True)
     print(f'\n================ Run {run + 1}/{n_repeats} ================')
     (params_gd, final_psi_gd, qfi_gd, meanH_gd, meanH2_gd, ghz_ov_gd, ghz_phase_gd, phist_gd) = run_gd(params_init, steps=steps, lr=lr_gd, verbose=False)
@@ -259,6 +260,7 @@ with open(os.path.join(save_dir, 'summary.txt'), 'w', encoding='utf-8') as f:
     f.write(f'QFI target: {qfi_target}\n')
     f.write(f'Ansatz layers: {n_layers}\n')
     f.write(f'Number of repeats: {n_repeats}\n')
+    f.write(f'Random seeds: {list(range(base_seed, base_seed + n_repeats))}\n')
     f.write(f'Steps: {steps}\n')
     f.write(f'GD learning rate: {lr_gd}\n')
     f.write(f'QNG learning rate: {lr_qng}\n')

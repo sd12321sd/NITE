@@ -38,6 +38,7 @@ def plot(results, output, maximum_qfi):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--seed', type=int, default=54321)
     parser.add_argument('--repeats', type=int, default=10)
     parser.add_argument('--time', type=float, default=0.5)
     parser.add_argument('--samples', type=int, default=201)
@@ -57,7 +58,7 @@ def main():
     records = dict(gd=[], nite=[])
     checks = None
     for i in range(args.repeats):
-        rng = np.random.default_rng()
+        rng = np.random.default_rng(args.seed + i)
         initial = rng.normal(size=len(objective.h)) + 1j * rng.normal(size=len(objective.h))
         initial /= np.linalg.norm(initial)
         chart = InitialExponentialChart(initial)
@@ -87,7 +88,7 @@ def main():
     summary['NITE_higher_final_QFI_run_count'] = int(np.count_nonzero(results['nite']['qfi'][:, -1] > results['gd']['qfi'][:, -1]))
     np.save(output / 'initial_complex_states.npy', np.asarray(initial_states))
     np.save(output / 'orthonormal_complements.npy', np.asarray(bases))
-    config = dict(model='4-qubit collective phase sensing', dimension=len(objective.h), real_parameters=2 * (len(objective.h) - 1), repeats=args.repeats, T=args.time, samples=args.samples, solver='RK45', rtol=args.rtol, atol=args.atol, rcond_at_coordinate_singularity=args.rcond, generator='H = (1/2) sum_i Z_i, constructed analytically', objective='-QFI = -4 Var(H), same scale as sensing_diff.py', maximum_QFI=maximum_qfi, coordinates='w in C^(D-1), psi=cos(||w||) psi0+sinc(||w||) B w, theta=(Re w, Im w)', initialization='theta0=0; fresh Gaussian physical initial state for each run', gradient='Re(J^dagger g_raw), g_raw=-8(H^2 psi-2 <H> H psi)', GD='-gradient_theta', NITE='-G_FS^{-1} gradient_theta; exact full metric, no rescaling or ridge', metric='Re(J^dagger J-J^dagger psi psi^dagger J); analytic full inverse checked against dense solve', coordinate_domain='Unrestricted coordinate ODE; no clipping or post-update normalization', coordinate_singularity='Chart is regular for ||w||<pi/2, not a globally nonsingular representation', generator_source=source, validation=checks)
+    config = dict(model='4-qubit collective phase sensing', dimension=len(objective.h), real_parameters=2 * (len(objective.h) - 1), repeats=args.repeats, seeds=list(range(args.seed, args.seed + args.repeats)), T=args.time, samples=args.samples, solver='RK45', rtol=args.rtol, atol=args.atol, rcond_at_coordinate_singularity=args.rcond, generator='H = (1/2) sum_i Z_i, constructed analytically', objective='-QFI = -4 Var(H), same scale as sensing_diff.py', maximum_QFI=maximum_qfi, coordinates='w in C^(D-1), psi=cos(||w||) psi0+sinc(||w||) B w, theta=(Re w, Im w)', initialization='theta0=0; Gaussian physical initial state for each recorded seed', gradient='Re(J^dagger g_raw), g_raw=-8(H^2 psi-2 <H> H psi)', GD='-gradient_theta', NITE='-G_FS^{-1} gradient_theta; exact full metric, no rescaling or ridge', metric='Re(J^dagger J-J^dagger psi psi^dagger J); analytic full inverse checked against dense solve', coordinate_domain='Unrestricted coordinate ODE; no clipping or post-update normalization', coordinate_singularity='Chart is regular for ||w||<pi/2, not a globally nonsingular representation', generator_source=source, validation=checks)
     (output / 'config.json').write_text(json.dumps(config, indent=2) + '\n')
     (output / 'summary.json').write_text(json.dumps(summary, indent=2) + '\n')
     plot(results, output, maximum_qfi)

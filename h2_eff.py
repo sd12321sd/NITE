@@ -186,6 +186,7 @@ def run_nite(theta0_init, theta1_init, steps=100, lr=0.05, ridge=1e-06, verbose=
             print(f'NITE | iter {i} | cost={cost:.10f} | E(phi0)={e0:.10f} | E(phi1)={e1:.10f} | overlap2={pen:.4e}')
     return (theta0, theta1, onp.array(cost_hist), onp.array(e0_hist), onp.array(e1_hist), onp.array(pen_hist))
 n_repeats = 10
+base_seed = 54321
 steps = 500
 lr_gd = 0.05
 lr_nite = 0.05
@@ -215,7 +216,7 @@ final_nite_phi1_overlap1 = []
 success_gd = 0
 success_nite = 0
 for run in range(n_repeats):
-    rng = onp.random.default_rng()
+    rng = onp.random.default_rng(base_seed + run)
     theta0_init = np.array(rng.uniform(-2 * onp.pi, 2 * onp.pi, size=n_params), requires_grad=True)
     theta1_init = np.array(rng.uniform(-2 * onp.pi, 2 * onp.pi, size=n_params), requires_grad=True)
     print(f'\n================ Run {run + 1}/{n_repeats} ================')
@@ -368,6 +369,7 @@ with open(os.path.join(save_dir, 'summary.txt'), 'w', encoding='utf-8') as f:
     f.write(f'First excited-state energy: {E1_exact}\n')
     f.write(f'Gap E1-E0: {gap01}\n')
     f.write(f'Number of repeats: {n_repeats}\n')
+    f.write(f'Random seeds: {list(range(base_seed, base_seed + n_repeats))}\n')
     f.write(f'Steps: {steps}\n')
     f.write(f'GD learning rate: {lr_gd}\n')
     f.write(f'NITE learning rate: {lr_nite}\n')
